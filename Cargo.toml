@@ -4,6 +4,7 @@ description = "Parse integers from byte slices efficiently"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85.0"
+repository = "https://github.com/RustaceanLuna/parse_num"
 readme = "README.md"
 categories = ["no-std", "no-std::no-alloc", "parsing"]
 keywords = ["parse", "integer", "atoi", "conversion"]

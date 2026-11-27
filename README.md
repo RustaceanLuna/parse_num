@@ -1,8 +1,5 @@
 # parse_num
 
-![no_std](https://img.shields.io/badge/no__std-compatible-brightgreen)
-![MSRV](https://img.shields.io/badge/rustc-1.85%2B-blue)
-
 A high throughput, `no_std` byte slice integer parser using SWAR and SIMD
 
 ## Example
@@ -38,3 +35,6 @@ cargo +nightly fuzz run <target_name>
 
 ## Benchmarks
 TBA; public benchmarks are planned but not implemented yet
+
+## License
+`parse_num` is dual licensed under the [MIT](https://opensource.org/license/MIT) and [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) license, at your option.

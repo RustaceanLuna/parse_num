@@ -13,7 +13,7 @@ pub enum ParseIntError {
     InvalidDigit { valid_up_to: usize },
     /// Integer overflowed while being parsed. This differs `Empty` in cases
     /// where the digit count is within limit, but the parsed integer doesn't
-    /// fit in the type (e.g., `b"300" => u8`, `b"-32769" => i16).
+    /// fit in the type (e.g., `b"300" => u8`, `b"-32769" => i16`).
     Overflow,
 }
 

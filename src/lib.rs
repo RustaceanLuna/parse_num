@@ -1,3 +1,4 @@
+#![doc = include_str!("../README.md")]
 #![no_std]
 #![allow(dead_code)]
 
@@ -11,7 +12,7 @@ mod x86_64;
 
 pub use clz::count_leading_zeros;
 pub use error::ParseIntError;
-pub use parse::{parse_u64, parse_u128};
+use parse::{parse_u64, parse_u128};
 
 mod private {
     pub trait Sealed {}
