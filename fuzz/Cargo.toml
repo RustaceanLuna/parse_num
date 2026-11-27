@@ -1,0 +1,84 @@
+[package]
+name = "parse-num-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.parse_num]
+path = ".."
+
+[[bin]]
+name = "i8"
+path = "fuzz_targets/i8.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u8"
+path = "fuzz_targets/u8.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "i16"
+path = "fuzz_targets/i16.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u16"
+path = "fuzz_targets/u16.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "i32"
+path = "fuzz_targets/i32.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u32"
+path = "fuzz_targets/u32.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "i64"
+path = "fuzz_targets/i64.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u64"
+path = "fuzz_targets/u64.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "i128"
+path = "fuzz_targets/i128.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u128"
+path = "fuzz_targets/u128.rs"
+test = false
+doc = false
+bench = false
