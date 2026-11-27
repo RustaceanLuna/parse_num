@@ -2,6 +2,7 @@
 
 [![Crates.io](https://img.shields.io/crates/v/parse_num.svg)](https://crates.io/crates/parse_num)
 [![Docs.rs](https://docs.rs/parse_num/badge.svg)](https://docs.rs/parse_num)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/RustaceanLuna/parse_num)
 
 A high throughput, `no_std` byte slice integer parser using SWAR and SIMD
 
