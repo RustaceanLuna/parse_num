@@ -7,7 +7,7 @@ A high throughput, `no_std` byte slice integer parser using SWAR and SIMD
 
 ## Example
 ```rust
-use parse_num::{ParseInt, ParsePos, ParseNeg};
+use parse_num::{ParseIntError, ParseInt, ParsePos, ParseNeg};
 
 assert_eq!(i32::parse::<10>(b"0001234"), Ok(1234));
 assert_eq!(i128::parse::<16>(b"-0000000000000000000000000000000fF"), Ok(-255));
