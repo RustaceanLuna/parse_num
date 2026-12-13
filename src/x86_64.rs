@@ -214,6 +214,7 @@ pub fn accumulate_u64<const B: u32>(vec: &mut Vector) -> u64 {
 
         *vec = _mm_madd_epi16(*vec, _mm_set1_epi32(((1 << 16) | b2) as i32));
 
+        // 16u32.pow(4) as i16 = 0 which would give wrong results
         if cfg!(target_feature = "sse4.1") && B <= 15 {
             *vec = _mm_packus_epi32(*vec, splat(0));
             *vec = _mm_madd_epi16(*vec, _mm_set_epi16(0, 0, 0, 0, 1, b4 as i16, 1, b4 as i16));
