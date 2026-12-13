@@ -7,10 +7,6 @@ pub fn lowest_zero(vec: usize) -> usize {
         >> 3
 }
 
-pub unsafe fn load_chunk(slice: &[u8]) -> u64 {
-    unsafe { slice.as_ptr().cast::<u64>().read_unaligned() }
-}
-
 pub unsafe fn load_partial(slice: &[u8]) -> u64 {
     use core::hint::unreachable_unchecked;
 

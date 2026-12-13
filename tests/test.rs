@@ -6,6 +6,7 @@ use parse_num::{ParseInt, ParseIntError};
 use rand::RngExt;
 use rand::distr::{Distribution, StandardUniform};
 use rand::rngs::StdRng;
+use std::io::Write;
 
 const ITERS: usize = 1_000_000;
 
@@ -43,21 +44,17 @@ where
 {
     for _ in 0..ITERS {
         let (input, result) = random_input(rng);
+
         match (I::parse::<10>(&input), result) {
-            (Ok(ans), Ok(sol)) => assert_eq!(ans, sol),
+            (Ok(ans), Ok(sol)) => {
+                assert_eq!(ans, sol)
+            }
             (Err(ParseIntError::TooManyDigits { limit: _ }), Err(_)) => (),
             (Err(ParseIntError::InvalidDigit { valid_up_to }), Err(index)) => {
-                if valid_up_to != index {
-                    println!(
-                        "{}{}",
-                        String::from_utf8_lossy_owned(input),
-                        core::any::type_name::<I>()
-                    );
-                }
                 assert_eq!(valid_up_to, index);
             }
             (ans, sol) => panic!(
-                "mismatch: {:?} vs {:?} for integer for input '{}'",
+                "mismatch: {:?} vs {:?} for input '{}'",
                 ans,
                 sol,
                 String::from_utf8_lossy_owned(input)

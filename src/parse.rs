@@ -99,18 +99,21 @@ pub fn parse_u64<const B: u32, const MAX: u64>(bytes: &[u8]) -> Result<u64, Pars
     let mut overflow = false;
     let mut o1;
     let mut o2;
-    for (i, chunk) in bytes[rem..].chunks_exact(8).enumerate() {
-        let mut chunk = unsafe { load_chunk(chunk) };
+    let mut i = rem;
+    while i < len {
+        let mut chunk = unsafe { bytes.as_ptr().add(i).cast::<u64>().read_unaligned() };
         let index = normalize::<B>(&mut chunk);
         if index < 8 {
             return Err(ParseIntError::InvalidDigit {
-                valid_up_to: i * 8 + index + rem,
+                valid_up_to: i + index,
             });
         }
         let a = accumulate::<B>(&mut chunk);
         (acc, o1) = acc.overflowing_mul((B as u64).pow(8));
         (acc, o2) = acc.overflowing_add(a);
         overflow |= o1 | o2;
+
+        i += 8;
     }
 
     if overflow || acc > MAX {
@@ -166,18 +169,21 @@ pub fn parse_u64<const B: u32, const MAX: u64>(bytes: &[u8]) -> Result<u64, Pars
     let mut overflow = false;
     let mut o1;
     let mut o2;
-    for (i, chunk) in bytes[rem..].chunks_exact(BYTES).enumerate() {
-        let mut chunk = unsafe { load_chunk(chunk) };
+    let mut i = rem;
+    while i < len {
+        let mut chunk = unsafe { load_unaligned(bytes.as_ptr().add(i)) };
         let index = normalize::<B>(&mut chunk);
-        if index < 16 {
+        if index < BYTES {
             return Err(ParseIntError::InvalidDigit {
-                valid_up_to: i * BYTES + index + rem,
+                valid_up_to: i + index,
             });
         }
         let a = accumulate_u64::<B>(&mut chunk);
         (acc, o1) = acc.overflowing_mul((B as u64).pow(BYTES as u32));
         (acc, o2) = acc.overflowing_add(a);
         overflow |= o1 | o2;
+
+        i += BYTES;
     }
 
     if overflow || acc > MAX {
@@ -219,18 +225,21 @@ pub fn parse_u128<const B: u32, const MAX: u128>(bytes: &[u8]) -> Result<u128, P
     let mut overflow = false;
     let mut o1;
     let mut o2;
-    for (i, chunk) in bytes[rem..].chunks_exact(8).enumerate() {
-        let mut chunk = unsafe { load_chunk(chunk) };
+    let mut i = rem;
+    while i < len {
+        let mut chunk = unsafe { bytes.as_ptr().add(i).cast::<u64>().read_unaligned() };
         let index = normalize::<B>(&mut chunk);
         if index < 8 {
             return Err(ParseIntError::InvalidDigit {
-                valid_up_to: i * 8 + index + rem,
+                valid_up_to: i + index,
             });
         }
         let a = accumulate::<B>(&mut chunk) as u128;
         (acc, o1) = acc.overflowing_mul((B as u128).pow(8));
         (acc, o2) = acc.overflowing_add(a);
         overflow |= o1 | o2;
+
+        i += 8;
     }
 
     if overflow || acc > MAX {
@@ -267,24 +276,29 @@ pub fn parse_u128<const B: u32, const MAX: u128>(bytes: &[u8]) -> Result<u128, P
         if index < rem {
             return Err(ParseIntError::InvalidDigit { valid_up_to: index });
         }
+
         shift_left_bytes(&mut chunk, 16 - rem as u32);
+
         accumulate_u128::<B>(&mut chunk)
     };
     let mut overflow = false;
     let mut o1;
     let mut o2;
-    for (i, chunk) in bytes[rem..].chunks_exact(16).enumerate() {
-        let mut chunk = unsafe { load_chunk(chunk) };
+    let mut i = rem;
+    while i < len {
+        let mut chunk = unsafe { load_unaligned(bytes.as_ptr().add(i)) };
         let index = normalize::<B>(&mut chunk);
-        if index < 16 {
+        if index < BYTES {
             return Err(ParseIntError::InvalidDigit {
-                valid_up_to: i * 16 + index + rem,
+                valid_up_to: i + index,
             });
         }
         let a = accumulate_u128::<B>(&mut chunk);
         (acc, o1) = acc.overflowing_mul((B as u128).pow(16));
         (acc, o2) = acc.overflowing_add(a);
         overflow |= o1 | o2;
+
+        i += BYTES;
     }
 
     if overflow || acc > MAX {

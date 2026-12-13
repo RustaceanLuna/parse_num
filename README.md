@@ -19,7 +19,7 @@ assert_eq!(u32::parse::<10>(b"02O26"), Err(ParseIntError::InvalidDigit { valid_u
 
 ## Features
 - **Input validation**: failing parses (invalid characters, integer overflow, ...) will return `Err(ParseIntError)` instead of producing incorrect integers.
-- **Vectorization**: SWAR and SIMD is used heavily across the library for high throughput. Currently, supported SIMD backends are SSE2 and SSE4.1. (TBA: AVX2, NEON)
+- **Vectorization**: SWAR and SIMD is used heavily across the library for high throughput. Currently, supported SIMD backends are SSE2. (TBA: AVX2, NEON)
 - **Different integer bases**: the functions accept any base in `2..=36` instead of just decimal.
 
 ## Testing

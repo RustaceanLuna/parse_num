@@ -32,11 +32,6 @@ pub unsafe fn load_unaligned(ptr: *const u8) -> Vector {
 }
 
 #[inline]
-pub unsafe fn load_chunk(bytes: &[u8]) -> Vector {
-    unsafe { _mm_loadu_si128(bytes.as_ptr().cast()) }
-}
-
-#[inline]
 pub unsafe fn load_partial(bytes: &[u8]) -> Vector {
     use core::hint::unreachable_unchecked;
 
@@ -115,7 +110,7 @@ pub unsafe fn load_partial(bytes: &[u8]) -> Vector {
                 ptr.cast::<i32>().read_unaligned(),
             ),
             15 => _mm_set_epi32(
-                (ptr.add(12).cast::<u32>().read_unaligned() >> 8) as i32,
+                (ptr.add(11).cast::<u32>().read_unaligned() >> 8) as i32,
                 ptr.add(8).cast::<i32>().read_unaligned(),
                 ptr.add(4).cast::<i32>().read_unaligned(),
                 ptr.cast::<i32>().read_unaligned(),
@@ -156,6 +151,22 @@ pub fn shift_left_bytes(vec: &mut Vector, shift: u32) {
     }
 }
 
+fn to_u8x16(vec: __m128i) -> [u8; 16] {
+    unsafe {
+        let mut arr = [0; 16];
+        _mm_storeu_si128(arr.as_mut_ptr().cast(), vec);
+        arr
+    }
+}
+
+fn to_u16x8(vec: __m128i) -> [u16; 8] {
+    unsafe {
+        let mut arr = [0; 8];
+        _mm_storeu_si128(arr.as_mut_ptr().cast(), vec);
+        arr
+    }
+}
+
 #[inline]
 pub fn normalize<const B: u32>(vec: &mut Vector) -> usize {
     unsafe {
@@ -163,7 +174,7 @@ pub fn normalize<const B: u32>(vec: &mut Vector) -> usize {
             *vec = _mm_add_epi8(*vec, splat(0x50));
             _mm_cmplt_epi8(*vec, splat(B as u8 ^ 0x80))
         } else {
-            let is_digit = _mm_cmplt_epi8(*vec, splat(0x8a));
+            let is_digit = _mm_cmplt_epi8(_mm_xor_si128(*vec, splat(0xb0)), splat(0x8a));
 
             let mut digit = _mm_and_si128(is_digit, *vec);
             let mut alpha = _mm_andnot_si128(is_digit, *vec);
@@ -186,33 +197,53 @@ pub fn normalize<const B: u32>(vec: &mut Vector) -> usize {
 pub fn accumulate_u64<const B: u32>(vec: &mut Vector) -> u64 {
     assert!(
         B <= 16,
-        "bases greater than 16 could overflow; try using accumulate_u128 instead"
+        "bases greater than 16 could overflow; use accumulate_u128 instead"
     );
     unsafe {
         let b2 = B * B;
         let b4 = b2 * b2;
         let b8 = b4 as u64 * b4 as u64;
 
-        *vec = _mm_maddubs_epi16(*vec, _mm_set1_epi16(((1 << 8) | B) as i16));
+        *vec = if cfg!(target_feature = "ssse3") {
+            _mm_maddubs_epi16(*vec, _mm_set1_epi16(((1 << 8) | B) as i16))
+        } else {
+            let even = _mm_and_si128(*vec, _mm_set1_epi16(0x00ff));
+            let odd = _mm_srli_epi16::<8>(*vec);
+            _mm_add_epi16(_mm_mullo_epi16(even, _mm_set1_epi16(B as i16)), odd)
+        };
+
         *vec = _mm_madd_epi16(*vec, _mm_set1_epi32(((1 << 16) | b2) as i32));
-        *vec = _mm_packus_epi32(*vec, splat(0));
-        *vec = _mm_madd_epi16(*vec, _mm_set_epi16(0, 0, 0, 0, 1, b4 as i16, 1, b4 as i16));
+
+        if cfg!(target_feature = "sse4.1") && B <= 15 {
+            *vec = _mm_packus_epi32(*vec, splat(0));
+            *vec = _mm_madd_epi16(*vec, _mm_set_epi16(0, 0, 0, 0, 1, b4 as i16, 1, b4 as i16));
+        }
 
         let chunks = to_u32x4(*vec);
-        chunks[0] as u64 * b8 + chunks[1] as u64
+
+        if cfg!(target_feature = "sse4.1") && B <= 15 {
+            chunks[0] as u64 * b8 + chunks[1] as u64
+        } else {
+            ((chunks[0] as u64 * b4 as u64 + chunks[1] as u64) * b4 as u64 + chunks[2] as u64)
+                * b4 as u64
+                + chunks[3] as u64
+        }
     }
 }
 
 #[inline]
 pub fn accumulate_u128<const B: u32>(vec: &mut Vector) -> u128 {
-    if B <= 16 {
-        return accumulate_u128::<B>(vec) as u128;
-    }
     unsafe {
         let b2 = B * B;
         let b4 = b2 * b2;
 
-        *vec = _mm_maddubs_epi16(*vec, _mm_set1_epi16(((1 << 8) | B) as i16));
+        *vec = if cfg!(target_feature = "ssse3") {
+            _mm_maddubs_epi16(*vec, _mm_set1_epi16(((1 << 8) | B) as i16))
+        } else {
+            let even = _mm_and_si128(*vec, _mm_set1_epi16(0x00ff));
+            let odd = _mm_srli_epi16::<8>(*vec);
+            _mm_add_epi16(_mm_mullo_epi16(even, _mm_set1_epi16(B as i16)), odd)
+        };
         *vec = _mm_madd_epi16(*vec, _mm_set1_epi32(((1 << 16) | b2) as i32));
 
         let chunks = to_u32x4(*vec);
@@ -225,11 +256,8 @@ pub fn accumulate_u128<const B: u32>(vec: &mut Vector) -> u128 {
 #[inline]
 pub fn to_u32x4(vec: Vector) -> [u32; 4] {
     unsafe {
-        [
-            _mm_extract_epi32(vec, 0) as u32,
-            _mm_extract_epi32(vec, 1) as u32,
-            _mm_extract_epi32(vec, 2) as u32,
-            _mm_extract_epi32(vec, 3) as u32,
-        ]
+        let mut arr = [0; 4];
+        _mm_storeu_epi8(arr.as_mut_ptr().cast(), vec);
+        arr
     }
 }
